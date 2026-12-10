@@ -1,34 +1,29 @@
-export type ProductCategory =
-  | 'All'
-  | 'Fruits'
-  | 'Vegetables'
-  | 'Nuts'
-  | 'Pulses'
-  | 'Soyabean'
-  | 'Rice'
-  | 'Spices'
+export type PageId = 'home' | 'products' | 'contact'
 
-export interface ProductItem {
-  id: string
+export interface ProductGridItem {
   name: string
-  category: 'Fruits' | 'Vegetables' | 'Nuts' | 'Pulses' | 'Soyabean' | 'Rice' | 'Spices'
-  title: string
-  tagline: string
-  summary: string
-  varieties: string[]
-  origin: string
-  grades: string
-  moisture: string
-  purity: string
-  packaging: string
-  shelfLife: string
-  storageTemp: string
-  moq: string
-  loadingPort: string
-  badge: string
-  accentColor: string
-  bgSoft: string
   imageSrc: string
+}
+
+export interface ProductCategoryGroup {
+  name: string
+  note: string
+  items: ProductGridItem[]
+}
+
+export interface WhyReason {
+  title: string
+  description: string
+}
+
+export interface OrderStep {
+  title: string
+  description: string
+}
+
+export interface FaqItem {
+  question: string
+  answer: string
 }
 
 export interface QuoteFormData {

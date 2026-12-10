@@ -57,10 +57,10 @@ export const VniLogo: React.FC<VniLogoProps> = ({
         alignItems: 'center',
         gap: dimensions.containerGap,
         textDecoration: 'none',
-        fontFamily: "'Sora', sans-serif",
+        fontFamily: 'system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif',
       }}
     >
-      {/* Exact SVG logo mark from provided design */}
+      {/* Exact SVG logo mark from original company design */}
       {isLight ? (
         <svg
           width={dimensions.iconSize}
@@ -88,10 +88,7 @@ export const VniLogo: React.FC<VniLogoProps> = ({
             strokeLinecap="round"
             strokeLinejoin="round"
           />
-          <path
-            d="M60 64 C47 54 49 37 60 27 C71 37 73 54 60 64 Z"
-            fill="#3E9B4F"
-          />
+          <path d="M60 64 C47 54 49 37 60 27 C71 37 73 54 60 64 Z" fill="#3E9B4F" />
         </svg>
       ) : (
         <svg
@@ -120,10 +117,7 @@ export const VniLogo: React.FC<VniLogoProps> = ({
             strokeLinecap="round"
             strokeLinejoin="round"
           />
-          <path
-            d="M60 64 C47 54 49 37 60 27 C71 37 73 54 60 64 Z"
-            fill="#4FB05F"
-          />
+          <path d="M60 64 C47 54 49 37 60 27 C71 37 73 54 60 64 Z" fill="#4FB05F" />
         </svg>
       )}
 
@@ -143,7 +137,6 @@ export const VniLogo: React.FC<VniLogoProps> = ({
             fontWeight: 700,
             lineHeight: 1,
             letterSpacing: dimensions.vniLetterSpacing,
-            color: isLight ? '#FFFFFF' : '#12355B',
           }}
         >
           VNI
@@ -167,7 +160,6 @@ export const VniLogo: React.FC<VniLogoProps> = ({
             fontWeight: 500,
             lineHeight: 1.2,
             letterSpacing: dimensions.subLetterSpacing,
-            color: isLight ? '#FFFFFF' : '#12355B',
             textTransform: 'uppercase',
           }}
         >
@@ -177,3 +169,4 @@ export const VniLogo: React.FC<VniLogoProps> = ({
     </div>
   )
 }
+

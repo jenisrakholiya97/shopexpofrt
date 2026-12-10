@@ -1,216 +1,206 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
-import React from 'react'
+import fs from 'node:fs'
+import path from 'node:path'
 import { HomePage } from '../routes/index'
 
-describe('VNI Export & Import Landing Page Suite', () => {
+describe('VNI Export & Import Complete Site Suite', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    window.location.hash = ''
     window.scrollTo = vi.fn()
   })
 
-  describe('1. Contact Details & Address (Requirements 1 & 8)', () => {
-    it('renders updated phone number, email ID and Surat address', () => {
+  describe('1. Header, Old Company Logo & Hash Routing', () => {
+    it('renders old company VniLogo and Main navigation links with Home active by default', () => {
       render(<HomePage />)
-      // Phone: +91 95107 36285
-      expect(screen.getAllByText(/\+91 95107 36285/i).length).toBeGreaterThan(0)
-      // Email: info@vniexport.com
-      expect(screen.getAllByText(/info@vniexport\.com/i).length).toBeGreaterThan(0)
-      // Address: Plot No. 18, Bhajiwala Estate-2, A.K. Road, Surat - 395006
-      expect(screen.getAllByText(/Bhajiwala Estate-2/i).length).toBeGreaterThan(0)
-      expect(screen.getAllByText(/395006/i).length).toBeGreaterThan(0)
+      const logo = document.querySelector('a.logo')
+      expect(logo).toHaveAttribute('aria-label', 'VNI Export & Import')
+      expect(logo?.querySelector('svg[aria-label="VNI logo mark"]')).toBeInTheDocument()
+      expect(logo).toHaveTextContent('VNI')
+      expect(logo).toHaveTextContent('EXPORT & IMPORT')
+
+      const nav = screen.getByRole('navigation', { name: 'Main' })
+      const homeLink = nav.querySelector('a[data-p="home"]')
+      const productsLink = nav.querySelector('a[data-p="products"]')
+      const contactLink = nav.querySelector('a[data-p="contact"]')
+
+      expect(homeLink).toHaveAttribute('aria-current', 'page')
+      expect(productsLink).not.toHaveAttribute('aria-current')
+      expect(contactLink).not.toHaveAttribute('aria-current')
+
+      expect(document.getElementById('home')).toHaveClass('page', 'on')
+      expect(document.getElementById('products')).not.toHaveClass('on')
+      expect(document.getElementById('contact')).not.toHaveClass('on')
+    })
+
+    it('switches pages when clicking Products and Contact nav links and CTA buttons', () => {
+      render(<HomePage />)
+      const nav = screen.getByRole('navigation', { name: 'Main' })
+
+      fireEvent.click(nav.querySelector('a[data-p="products"]')!)
+      expect(window.location.hash).toBe('#products')
+      expect(document.getElementById('products')).toHaveClass('page', 'on')
+      expect(nav.querySelector('a[data-p="products"]')).toHaveAttribute('aria-current', 'page')
+
+      fireEvent.click(nav.querySelector('a[data-p="contact"]')!)
+      expect(window.location.hash).toBe('#contact')
+      expect(document.getElementById('contact')).toHaveClass('page', 'on')
+      expect(nav.querySelector('a[data-p="contact"]')).toHaveAttribute('aria-current', 'page')
+
+      fireEvent.click(document.querySelector('a.logo')!)
+      expect(window.location.hash).toBe('#home')
+      expect(document.getElementById('home')).toHaveClass('page', 'on')
+    })
+
+    it('loads directly on #products or #contact when hash is preset', () => {
+      window.location.hash = '#products'
+      render(<HomePage />)
+      expect(document.getElementById('products')).toHaveClass('page', 'on')
+      expect(document.getElementById('home')).not.toHaveClass('on')
     })
   })
 
-  describe('2. Logo and Company Name (Requirement 2)', () => {
-    it('renders brand logo with VNI Export & Import', () => {
+  describe('2. Home Page Content', () => {
+    it('renders hero heading, description, About us, Why buyers work with us, and 4 order steps', () => {
       render(<HomePage />)
-      const logos = screen.getAllByText(/Export & Import/i)
-      expect(logos.length).toBeGreaterThan(0)
-      const vniTitles = screen.getAllByText(/VNI/i)
-      expect(vniTitles.length).toBeGreaterThan(0)
-    })
+      const homePage = document.getElementById('home')!
 
-    it('renders main desktop navigation links', () => {
-      render(<HomePage />)
-      const nav = screen.getByLabelText('Main Navigation')
-      expect(nav).toHaveTextContent('Products')
-      expect(nav).toHaveTextContent('Why VNI')
-      expect(nav).toHaveTextContent('How We Export')
-      expect(nav).toHaveTextContent('About')
-      expect(nav).toHaveTextContent('Contact')
-    })
+      expect(
+        within(homePage).getByRole('heading', {
+          name: /Indian rice, pulses, spices, nuts, fruits and vegetables, shipped to your port/i,
+        })
+      ).toBeInTheDocument()
 
-    it('toggles mobile navigation drawer', () => {
-      render(<HomePage />)
-      const menuBtn = screen.getByLabelText('Open Navigation Menu')
-      expect(menuBtn).toHaveAttribute('aria-expanded', 'false')
+      expect(within(homePage).getByRole('heading', { name: /About us/i })).toBeInTheDocument()
+      expect(
+        within(homePage).getByRole('heading', { name: /Why buyers work with us/i })
+      ).toBeInTheDocument()
+      expect(within(homePage).getByText(/Direct sourcing/i)).toBeInTheDocument()
+      expect(within(homePage).getByText(/Quality checks/i)).toBeInTheDocument()
+      expect(within(homePage).getByText(/Clear communication/i)).toBeInTheDocument()
 
-      // Open drawer
-      fireEvent.click(menuBtn)
-      expect(screen.getByLabelText('Close Navigation Menu')).toHaveAttribute('aria-expanded', 'true')
+      expect(
+        within(homePage).getByRole('heading', { name: /How an order works/i })
+      ).toBeInTheDocument()
+      expect(within(homePage).getByText('Inquiry')).toBeInTheDocument()
+      expect(within(homePage).getByText('Sample')).toBeInTheDocument()
+      expect(within(homePage).getByText('Quotation')).toBeInTheDocument()
+      expect(within(homePage).getByText('Shipment')).toBeInTheDocument()
 
-      // Click a link inside mobile drawer
-      const mobileNav = screen.getByLabelText('Mobile Navigation')
-      const productsLink = mobileNav.querySelector('a[href="#products"]')
-      expect(productsLink).toBeInTheDocument()
-      if (productsLink) {
-        fireEvent.click(productsLink)
-      }
-
-      // Drawer closes
-      expect(screen.getByLabelText('Open Navigation Menu')).toHaveAttribute('aria-expanded', 'false')
+      expect(
+        within(homePage).getByRole('heading', { name: /Ready to ask for a price\?/i })
+      ).toBeInTheDocument()
     })
   })
 
-  describe('3. Products Catalog (Requirement 4)', () => {
-    it('removes Chana and Moong as separate cards and adds Pulses, Soyabean, and Rice', () => {
+  describe('3. Products Catalog Images, Categories & FAQs', () => {
+    it('renders all 7 categories and all 51 product items with real images that exist in public/', () => {
       render(<HomePage />)
-      // Main product headings
-      expect(screen.getByRole('heading', { name: /^Fruits$/i })).toBeInTheDocument()
-      expect(screen.getByRole('heading', { name: /^Vegetables$/i })).toBeInTheDocument()
-      expect(screen.getByRole('heading', { name: /^Nuts$/i })).toBeInTheDocument()
-      expect(screen.getByRole('heading', { name: /^Pulses$/i })).toBeInTheDocument()
-      expect(screen.getByRole('heading', { name: /^Soyabean$/i })).toBeInTheDocument()
-      expect(screen.getByRole('heading', { name: /^Rice$/i })).toBeInTheDocument()
-      expect(screen.getByRole('heading', { name: /^Indian Spices$/i })).toBeInTheDocument()
+      const productsPage = document.getElementById('products')!
 
-      // Chana and Moong must NOT be separate product headings
-      expect(screen.queryByRole('heading', { name: /^Chana$/i })).not.toBeInTheDocument()
-      expect(screen.queryByRole('heading', { name: /^Moong$/i })).not.toBeInTheDocument()
+      const categories = Array.from(productsPage.querySelectorAll('h3.pcat')).map(
+        (el) => el.childNodes[0]?.textContent?.trim()
+      )
+      expect(categories).toEqual([
+        'Rice',
+        'Pulses',
+        'Soybeans',
+        'Spices',
+        'Nuts',
+        'Fruits',
+        'Vegetables',
+      ])
+
+      const items = productsPage.querySelectorAll('.pgrid .pitem')
+      expect(items.length).toBe(51)
+
+      const images = productsPage.querySelectorAll('.pgrid .pitem .ph img')
+      expect(images.length).toBe(51)
+
+      const srcList: string[] = []
+      images.forEach((img) => {
+        const src = img.getAttribute('src') || ''
+        expect(src).toMatch(/^\/images\/(?:products\/)?[a-z-]+\.jpg$/)
+        const filePath = path.resolve(process.cwd(), 'public', src.replace(/^\//, ''))
+        expect(fs.existsSync(filePath)).toBe(true)
+        expect(img.getAttribute('alt')).toBeTruthy()
+        srcList.push(src)
+      })
+
+      // Every single one of the 51 products must have its own distinct image (zero duplicates)
+      expect(new Set(srcList).size).toBe(51)
+
+      expect(screen.queryByText(/^Photo$/)).not.toBeInTheDocument()
     })
 
-    it('verifies Pulses contains Chana, Moong, and Kidney Beans', () => {
+    it('pre-fills product in Contact form and switches to #contact when clicking any product card', () => {
       render(<HomePage />)
-      expect(screen.getByText(/Chana \(Kabuli Chickpeas & Desi Brown\)/i)).toBeInTheDocument()
-      expect(screen.getByText(/Moong \(Whole Green & Split Dal\)/i)).toBeInTheDocument()
-      expect(screen.getByText(/Kidney Beans \(Red & Chitra Rajma\)/i)).toBeInTheDocument()
+      const nav = screen.getByRole('navigation', { name: 'Main' })
+      fireEvent.click(nav.querySelector('a[data-p="products"]')!)
+
+      const chickpeasBtn = screen.getByRole('button', { name: /Enquire about Chickpeas \(Kabuli\)/i })
+      fireEvent.click(chickpeasBtn)
+
+      expect(window.location.hash).toBe('#contact')
+      expect(document.getElementById('contact')).toHaveClass('page', 'on')
+
+      const productInput = document.getElementById('field-product') as HTMLInputElement
+      expect(productInput.value).toBe('Chickpeas (Kabuli), 1 x 20ft Container')
     })
 
-    it('verifies Rice contains Basmati Rice 1121, Pusa 1509, Traditional Basmati, and white/brown note', () => {
+    it('renders Fruits shipping note and 5 FAQ details', () => {
       render(<HomePage />)
-      expect(screen.getByText(/Basmati Rice 1121/i)).toBeInTheDocument()
-      expect(screen.getByText(/Pusa 1509/i)).toBeInTheDocument()
-      expect(screen.getByText(/Traditional Basmati/i)).toBeInTheDocument()
-      expect(screen.getAllByText(/white and brown/i).length).toBeGreaterThan(0)
-    })
+      expect(
+        screen.getByText(
+          /Packaging as per buyer’s requirement\. Shipped by reefer container or air\./i
+        )
+      ).toBeInTheDocument()
 
-    it('filters products when clicking category tabs', () => {
-      render(<HomePage />)
-      const riceTab = screen.getByRole('tab', { name: 'Rice' })
-      fireEvent.click(riceTab)
-
-      expect(screen.getByRole('heading', { name: /^Rice$/i })).toBeInTheDocument()
-      expect(screen.queryByRole('heading', { name: /^Fruits$/i })).not.toBeInTheDocument()
-      expect(screen.queryByRole('heading', { name: /^Vegetables$/i })).not.toBeInTheDocument()
-
-      // Reset to all
-      const allTab = screen.getByRole('tab', { name: 'All Products' })
-      fireEvent.click(allTab)
-      expect(screen.getByRole('heading', { name: /^Fruits$/i })).toBeInTheDocument()
-      expect(screen.getByRole('heading', { name: /^Vegetables$/i })).toBeInTheDocument()
-    })
-
-    it('filters products via search input for Pulses or Soyabean', () => {
-      render(<HomePage />)
-      const searchInput = screen.getByPlaceholderText(/Search products, varieties\.\.\./i)
-      fireEvent.change(searchInput, { target: { value: 'Soyabean' } })
-
-      expect(screen.getByRole('heading', { name: /^Soyabean$/i })).toBeInTheDocument()
-      expect(screen.queryByRole('heading', { name: /^Fruits$/i })).not.toBeInTheDocument()
-
-      // Trigger empty search state to verify Reset Filters button
-      fireEvent.change(searchInput, { target: { value: 'NonExistentCommodityXYZ' } })
-      expect(screen.getByText(/No export products match/i)).toBeInTheDocument()
-
-      const resetBtn = screen.getByRole('button', { name: /Reset Filters/i })
-      fireEvent.click(resetBtn)
-      expect(screen.getByRole('heading', { name: /^Fruits$/i })).toBeInTheDocument()
-    })
-  })
-
-  describe('4. Product Technical Specifications Modal', () => {
-    it('opens modal for Rice and displays varieties and white/brown notes', () => {
-      render(<HomePage />)
-      const riceCard = screen.getByRole('heading', { name: /^Rice$/i }).closest('article')
-      expect(riceCard).toBeInTheDocument()
-
-      const quickSpecsBtn = riceCard?.querySelector('button[aria-label*="View detailed specifications"]')
-      expect(quickSpecsBtn).toBeInTheDocument()
-      if (quickSpecsBtn) {
-        fireEvent.click(quickSpecsBtn)
-      }
-
-      expect(screen.getByRole('dialog')).toBeInTheDocument()
-      expect(screen.getByText(/Rice Details/i)).toBeInTheDocument()
-      expect(screen.getAllByText(/Basmati Rice 1121/i).length).toBeGreaterThan(0)
-      expect(screen.getAllByText(/white and brown/i).length).toBeGreaterThan(0)
-
-      // Close modal
-      const closeBtn = screen.getByLabelText('Close dialog')
-      fireEvent.click(closeBtn)
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    })
-
-    it('closes modal on Escape key press', () => {
-      render(<HomePage />)
-      const quickSpecsButtons = screen.getAllByRole('button', { name: /View detailed specifications/i })
-      fireEvent.click(quickSpecsButtons[0])
-      expect(screen.getByRole('dialog')).toBeInTheDocument()
-
-      fireEvent.keyDown(window, { key: 'Escape' })
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+      const productsPage = document.getElementById('products')!
+      const faqs = productsPage.querySelectorAll('details')
+      expect(faqs.length).toBe(5)
+      expect(screen.getByText(/Can I get a sample before ordering\?/i)).toBeInTheDocument()
+      expect(screen.getByText(/What is the minimum order\?/i)).toBeInTheDocument()
+      expect(screen.getByText(/Which shipping terms do you offer\?/i)).toBeInTheDocument()
+      expect(screen.getByText(/Can you pack under our brand\?/i)).toBeInTheDocument()
+      expect(screen.getByText(/How do payments work\?/i)).toBeInTheDocument()
     })
   })
 
-  describe('5. Ports, Delivery Terms & MOQ (Requirements 3, 5, 6)', () => {
-    it('renders and switches to Mumbai (by Air) port tab', () => {
+  describe('4. Old Contact Us Design & Working Functionality', () => {
+    it('renders Request a quote layout, Surat address, WhatsApp, email, and Fast Trade Response badge', () => {
       render(<HomePage />)
-      const airTab = screen.getByRole('tab', { name: /Mumbai \(by Air\)/i })
-      expect(airTab).toBeInTheDocument()
-
-      fireEvent.click(airTab)
-      expect(screen.getByText(/BOM AIR/i)).toBeInTheDocument()
-      expect(screen.getAllByText(/Air Cargo/i).length).toBeGreaterThan(0)
+      const contactPage = document.getElementById('contact')!
+      expect(within(contactPage).getByRole('heading', { name: /Request a quote/i })).toBeInTheDocument()
+      expect(contactPage).toHaveTextContent('Plot No. 18, Bhajiwala Estate-2, A.K. Road, Surat - 395006 (Gujarat, India)')
+      expect(contactPage).toHaveTextContent('+91 95107 36285')
+      expect(contactPage).toHaveTextContent('info@vniexport.com')
+      expect(within(contactPage).getByText(/Fast Trade Response/i)).toBeInTheDocument()
+      expect(within(contactPage).getByText(/20 ft container \(By Sea\)/i)).toBeInTheDocument()
     })
 
-    it('renders Delivery Terms (Incoterms): CIF / CIP / FOB / FCA', () => {
+    it('renders red required asterisk immediately next to required field labels and not on optional fields', () => {
       render(<HomePage />)
-      expect(screen.getByText(/Incoterms: CIF \/ CIP \/ FOB \/ FCA/i)).toBeInTheDocument()
-      expect(screen.getByText('CIF')).toBeInTheDocument()
-      expect(screen.getByText('CIP')).toBeInTheDocument()
-      expect(screen.getByText('FOB')).toBeInTheDocument()
-      expect(screen.getByText('FCA')).toBeInTheDocument()
-    })
+      const form = screen.getByTestId('quote-form')
+      const labels = form.querySelectorAll('label.form-label')
 
-    it('renders MOQ (Minimum Order Quantity): By Sea 20 ft container, By Air 1 ton', () => {
-      render(<HomePage />)
-      expect(screen.getAllByText(/20 ft container/i).length).toBeGreaterThan(0)
-      expect(screen.getAllByText(/1 ton/i).length).toBeGreaterThan(0)
-      expect(screen.getAllByText(/By Sea/i).length).toBeGreaterThan(0)
-      expect(screen.getAllByText(/By Air/i).length).toBeGreaterThan(0)
-    })
-  })
+      const requiredLabels = ['Name', 'Company and country', 'Email', 'Product and quantity']
+      requiredLabels.forEach((fieldName) => {
+        const label = Array.from(labels).find((l) => l.textContent?.includes(fieldName))
+        expect(label).toBeDefined()
+        const reqStar = label?.querySelector('.req')
+        expect(reqStar).toBeInTheDocument()
+        expect(reqStar?.textContent).toBe('*')
+      })
 
-  describe('6. Licence Numbers Removal (Requirement 7)', () => {
-    it('ensures all licence numbers are completely removed from the entire website', () => {
-      render(<HomePage />)
-      // None of the old licence numbers should exist anywhere
-      expect(screen.queryByText(/082100XXXX/i)).not.toBeInTheDocument()
-      expect(screen.queryByText(/10722026000123/i)).not.toBeInTheDocument()
-      expect(screen.queryByText(/24AABCV1234F1Z0/i)).not.toBeInTheDocument()
-      expect(screen.queryByText(/RCMC-AP/i)).not.toBeInTheDocument()
-    })
-  })
-
-  describe('7. Interactive Quote Form & Enquire Trigger', () => {
-    it('pre-fills product when clicking Enquire on Pulses card', () => {
-      render(<HomePage />)
-      const pulsesEnquire = screen.getByLabelText(/Enquire about Pulses/i)
-      fireEvent.click(pulsesEnquire)
-
-      const productInput = screen.getByLabelText(/Product and quantity/i) as HTMLInputElement
-      expect(productInput.value).toContain('Pulses')
+      const optionalLabels = ['Preferred Incoterm', 'Destination Seaport', 'Message']
+      optionalLabels.forEach((fieldName) => {
+        const label = Array.from(labels).find((l) => l.textContent?.includes(fieldName))
+        expect(label).toBeDefined()
+        const reqStar = label?.querySelector('.req')
+        expect(reqStar).toBeNull()
+      })
     })
 
     it('shows validation errors when submitting empty form', () => {
@@ -221,41 +211,76 @@ describe('VNI Export & Import Landing Page Suite', () => {
       expect(screen.getByText(/Please enter your name\./i)).toBeInTheDocument()
       expect(screen.getByText(/Please enter your company name and country\./i)).toBeInTheDocument()
       expect(screen.getByText(/Please enter your email\./i)).toBeInTheDocument()
-      expect(screen.getByText(/Please specify the product and required quantity\./i)).toBeInTheDocument()
+      expect(
+        screen.getByText(/Please specify the product and required quantity\./i)
+      ).toBeInTheDocument()
     })
 
     it('shows validation error when an invalid email is entered', () => {
       render(<HomePage />)
-      const nameInput = screen.getByLabelText(/^Name/i)
-      const companyInput = screen.getByLabelText(/Company and country/i)
-      const contactInput = screen.getByLabelText(/^Email/i, { selector: 'input' })
-      const productInput = screen.getByLabelText(/Product and quantity/i)
+      fireEvent.change(document.getElementById('field-name')!, {
+        target: { value: 'Fatima Zahra' },
+      })
+      fireEvent.change(document.getElementById('field-company')!, {
+        target: { value: 'Middle East Foods LLC' },
+      })
+      fireEvent.change(document.getElementById('field-contact')!, {
+        target: { value: 'invalid-email-format' },
+      })
+      fireEvent.change(document.getElementById('field-product')!, {
+        target: { value: 'Basmati Rice 1121' },
+      })
 
-      fireEvent.change(nameInput, { target: { value: 'Fatima Zahra' } })
-      fireEvent.change(companyInput, { target: { value: 'Middle East Foods LLC' } })
-      fireEvent.change(contactInput, { target: { value: 'invalid-email-format' } })
-      fireEvent.change(productInput, { target: { value: 'Basmati Rice 1121' } })
-
-      const submitBtn = screen.getByRole('button', { name: /Send Export Enquiry/i })
-      fireEvent.click(submitBtn)
-
+      fireEvent.click(screen.getByRole('button', { name: /Send Export Enquiry/i }))
       expect(screen.getByText(/Please enter a valid email address\./i)).toBeInTheDocument()
     })
 
-    it('submits valid form and displays confirmation voucher with reference ID', async () => {
+    it('renders all 6 Incoterm options in exact sequence defaulting to EXW', () => {
       render(<HomePage />)
-      const nameInput = screen.getByLabelText(/^Name/i)
-      const companyInput = screen.getByLabelText(/Company and country/i)
-      const contactInput = screen.getByLabelText(/^Email/i, { selector: 'input' })
-      const productInput = screen.getByLabelText(/Product and quantity/i)
+      const select = screen.getByLabelText(/Preferred Incoterm \(Delivery Terms\)/i) as HTMLSelectElement
+      expect(select.value).toBe('EXW')
 
-      fireEvent.change(nameInput, { target: { value: 'Fatima Zahra' } })
-      fireEvent.change(companyInput, { target: { value: 'Middle East Foods LLC, UAE' } })
-      fireEvent.change(contactInput, { target: { value: 'trade@mefoods.ae' } })
-      fireEvent.change(productInput, { target: { value: 'Basmati Rice 1121, 1 x 20ft FCL' } })
+      const values = Array.from(select.options).map((o) => o.value)
+      expect(values).toEqual(['EXW', 'FCA', 'FOB', 'CFR', 'CIF', 'CIP'])
 
-      const submitBtn = screen.getByRole('button', { name: /Send Export Enquiry/i })
-      fireEvent.click(submitBtn)
+      fireEvent.change(select, { target: { value: 'CIF' } })
+      expect(select.value).toBe('CIF')
+    })
+
+    it('submits valid form via FormSubmit fetch, shows confirmation voucher, and resets properly', async () => {
+      const fetchSpy = vi
+        .spyOn(globalThis, 'fetch')
+        .mockResolvedValue({ ok: true, json: async () => ({ success: 'true' }) } as Response)
+
+      render(<HomePage />)
+      fireEvent.change(document.getElementById('field-name')!, {
+        target: { value: 'Fatima Zahra' },
+      })
+      fireEvent.change(document.getElementById('field-company')!, {
+        target: { value: 'Middle East Foods LLC, UAE' },
+      })
+      fireEvent.change(document.getElementById('field-contact')!, {
+        target: { value: 'trade@mefoods.ae' },
+      })
+      fireEvent.change(document.getElementById('field-product')!, {
+        target: { value: 'Basmati Rice 1121, 1 x 20ft FCL' },
+      })
+      fireEvent.change(document.getElementById('field-incoterm')!, {
+        target: { value: 'CIP' },
+      })
+      fireEvent.change(document.getElementById('field-port')!, {
+        target: { value: 'Jebel Ali' },
+      })
+      fireEvent.change(document.getElementById('field-message')!, {
+        target: { value: '25kg BOPP bags' },
+      })
+
+      fireEvent.click(screen.getByRole('button', { name: /Send Export Enquiry/i }))
+
+      expect(fetchSpy).toHaveBeenCalledWith(
+        'https://formsubmit.co/ajax/mayur.isamaliya@vniexport.com',
+        expect.objectContaining({ method: 'POST' })
+      )
 
       await waitFor(
         () => {
@@ -264,159 +289,61 @@ describe('VNI Export & Import Landing Page Suite', () => {
         { timeout: 1500 }
       )
 
-      expect(screen.getByText(/Enquiry Received Successfully!/i)).toBeInTheDocument()
-      expect(screen.getByText(/Fatima Zahra/i)).toBeInTheDocument()
-      expect(screen.getByText(/VNI-REQ-/i)).toBeInTheDocument()
-      expect(screen.getAllByText(/mayur\.isamaliya@vniexport\.com/i).length).toBeGreaterThan(0)
-    })
+      const voucher = screen.getByTestId('quote-success-card')
+      expect(within(voucher).getByText(/Enquiry Received Successfully!/i)).toBeInTheDocument()
+      expect(within(voucher).getByText(/Fatima Zahra/i)).toBeInTheDocument()
+      expect(within(voucher).getByText(/VNI-REQ-/i)).toBeInTheDocument()
+      expect(within(voucher).getByText(/CIP \(Jebel Ali\)/i)).toBeInTheDocument()
+      expect(
+        within(voucher).getAllByText(/mayur\.isamaliya@vniexport\.com/i).length
+      ).toBeGreaterThan(0)
 
-    it('renders red required asterisk immediately next to required field labels and not on optional fields', () => {
+      fireEvent.click(within(voucher).getByRole('button', { name: /Submit Another Enquiry/i }))
+      expect(screen.getByTestId('quote-form')).toBeInTheDocument()
+      expect((document.getElementById('field-name') as HTMLInputElement).value).toBe('')
+
+      fetchSpy.mockRestore()
+    })
+  })
+
+  describe('5. Footer Content', () => {
+    it('renders footer logo, address, contact info, and copyright', () => {
       render(<HomePage />)
-      const form = screen.getByTestId('quote-form')
-      const labels = form.querySelectorAll('label.form-label')
-
-      // Check required fields have .req star
-      const requiredLabels = ['Name', 'Company and country', 'Email', 'Product and quantity']
-      requiredLabels.forEach((fieldName) => {
-        const label = Array.from(labels).find((l) => l.textContent?.includes(fieldName))
-        expect(label).toBeDefined()
-        const reqStar = label?.querySelector('.req')
-        expect(reqStar).toBeInTheDocument()
-        expect(reqStar?.textContent).toBe('*')
-      })
-
-      // Check optional fields do not have .req star
-      const optionalLabels = ['Preferred Incoterm', 'Destination Seaport', 'Message']
-      optionalLabels.forEach((fieldName) => {
-        const label = Array.from(labels).find((l) => l.textContent?.includes(fieldName))
-        expect(label).toBeDefined()
-        const reqStar = label?.querySelector('.req')
-        expect(reqStar).toBeNull()
-      })
+      const footer = document.querySelector('footer')!
+      expect(footer.querySelector('svg[aria-label="VNI logo mark"]')).toBeInTheDocument()
+      expect(footer).toHaveTextContent('VNI Export & Import')
+      expect(footer).toHaveTextContent(
+        'Plot No. 18, Bhajiwala Estate-2, A.K. Road, Surat – 395006, India'
+      )
+      expect(footer).toHaveTextContent('info@vniexport.com')
+      expect(footer).toHaveTextContent('+91 95107 36285')
+      expect(footer).toHaveTextContent('© VNI Export & Import')
     })
+  })
 
-    it('verifies form-label CSS places required red star close to label text instead of space-between end-side', async () => {
-      const fs = await import('node:fs')
-      const path = await import('node:path')
+  describe('6. Multi-Device Responsive CSS & Label Rules', () => {
+    it('verifies sticky top navbar, responsive breakpoints for all devices, and form-label styling', () => {
       const cssContent = fs.readFileSync(path.resolve(process.cwd(), 'src/styles.css'), 'utf-8')
 
-      // .form-label should use justify-content: flex-start and not space-between
+      // Sticky top navbar on all devices & overflow-x: clip (never overflow-x: hidden on html/body)
+      expect(cssContent).toMatch(/header\s*\{[^}]*position:\s*sticky/i)
+      expect(cssContent).toMatch(/header\s*\{[^}]*top:\s*0/i)
+      expect(cssContent).toMatch(/header\s*\{[^}]*width:\s*100%/i)
+      expect(cssContent).toMatch(/overflow-x:\s*clip/i)
+      expect(cssContent).not.toMatch(/overflow-x:\s*hidden/i)
+      expect(cssContent).toMatch(/min-height:\s*44px/i)
+
+      // Responsive breakpoints covering mobile, phablet, tablet, laptop, desktop
+      expect(cssContent).toMatch(/@media\s*\(max-width:\s*480px\)/)
+      expect(cssContent).toMatch(/@media\s*\(min-width:\s*540px\)/)
+      expect(cssContent).toMatch(/@media\s*\(min-width:\s*768px\)/)
+      expect(cssContent).toMatch(/@media\s*\(min-width:\s*860px\)/)
+      expect(cssContent).toMatch(/@media\s*\(min-width:\s*1024px\)/)
+      expect(cssContent).toMatch(/@media\s*\(min-width:\s*1440px\)/)
+
+      // Form label red star immediately next to label text
       expect(cssContent).toMatch(/\.form-label\s*\{[^}]*justify-content:\s*flex-start/i)
-      expect(cssContent).not.toMatch(/\.form-label\s*\{[^}]*justify-content:\s*space-between/i)
-
-      // .form-label .req should use red error color
-      expect(cssContent).toMatch(/\.form-label\s+\.req\s*\{[^}]*color:\s*var\(--color-error\)/i)
-    })
-  })
-
-  describe('8. FAQ Accordion & Verification', () => {
-    it('toggles FAQ questions and verifies Incoterms & MOQ answers', () => {
-      render(<HomePage />)
-      // Incoterm answer is initially open (index 0)
-      expect(
-        screen.getByText(/CIF \(Cost, Insurance & Freight\), CIP \(Carriage & Insurance Paid to\), FOB/i)
-      ).toBeInTheDocument()
-
-      const moqQuestion = screen.getByText(/What is your Minimum Order Quantity \(MOQ\)\?/i)
-      fireEvent.click(moqQuestion)
-
-      expect(screen.getAllByText(/By Sea: 20 ft container/i).length).toBeGreaterThan(0)
-      expect(screen.getAllByText(/By Air: 1 ton via Mumbai \(by Air\)/i).length).toBeGreaterThan(0)
-    })
-  })
-
-  describe('9. Preferred Incoterm (Delivery Terms) Dropdown & Sequence', () => {
-    it('renders Preferred Incoterm (Delivery Terms) label and select element', () => {
-      render(<HomePage />)
-      const select = screen.getByLabelText(/Preferred Incoterm \(Delivery Terms\)/i)
-      expect(select).toBeInTheDocument()
-      expect(select.tagName.toLowerCase()).toBe('select')
-    })
-
-    it('renders all 6 Incoterm options in the exact step-by-step sequence', () => {
-      render(<HomePage />)
-      const select = screen.getByLabelText(/Preferred Incoterm \(Delivery Terms\)/i) as HTMLSelectElement
-      const options = Array.from(select.options)
-
-      expect(options).toHaveLength(6)
-
-      const expectedSequence = [
-        { value: 'EXW', text: 'EXW (Ex Works – Surat Packhouse)' },
-        { value: 'FCA', text: 'FCA (Free Carrier – Surat / Mumbai Airport)' },
-        { value: 'FOB', text: 'FOB (Free on Board – Hazira / Mundra / JNPT)' },
-        { value: 'CFR', text: 'CFR (Cost & Freight – sea)' },
-        { value: 'CIF', text: 'CIF (Cost, Insurance & Freight – sea)' },
-        { value: 'CIP', text: 'CIP (Carriage & Insurance Paid To – any mode)' },
-      ]
-
-      expectedSequence.forEach((expected, index) => {
-        expect(options[index].value).toBe(expected.value)
-        expect(options[index].textContent?.trim()).toBe(expected.text)
-      })
-    })
-
-    it('defaults to EXW (the first option in sequence)', () => {
-      render(<HomePage />)
-      const select = screen.getByLabelText(/Preferred Incoterm \(Delivery Terms\)/i) as HTMLSelectElement
-      expect(select.value).toBe('EXW')
-    })
-
-    it('allows changing between each of the 6 Incoterm options', () => {
-      render(<HomePage />)
-      const select = screen.getByLabelText(/Preferred Incoterm \(Delivery Terms\)/i) as HTMLSelectElement
-
-      const codes = ['EXW', 'FCA', 'FOB', 'CFR', 'CIF', 'CIP']
-      codes.forEach((code) => {
-        fireEvent.change(select, { target: { value: code } })
-        expect(select.value).toBe(code)
-      })
-    })
-
-    it('submits form with custom Incoterm (CIP) and displays it on confirmation voucher', async () => {
-      render(<HomePage />)
-      const nameInput = screen.getByLabelText(/^Name/i)
-      const companyInput = screen.getByLabelText(/Company and country/i)
-      const contactInput = screen.getByLabelText(/^Email/i, { selector: 'input' })
-      const productInput = screen.getByLabelText(/Product and quantity/i)
-      const incotermSelect = screen.getByLabelText(/Preferred Incoterm \(Delivery Terms\)/i)
-      const portInput = screen.getByLabelText(/Destination Seaport/i)
-
-      fireEvent.change(nameInput, { target: { value: 'Ahmed Al Mansoori' } })
-      fireEvent.change(companyInput, { target: { value: 'Gulf Agro Trading LLC, Oman' } })
-      fireEvent.change(contactInput, { target: { value: 'ahmed@gulfagro.om' } })
-      fireEvent.change(productInput, { target: { value: 'Soyabean Non-GMO, 2 x 20ft FCL' } })
-      fireEvent.change(incotermSelect, { target: { value: 'CIP' } })
-      fireEvent.change(portInput, { target: { value: 'Sohar Port' } })
-
-      const submitBtn = screen.getByRole('button', { name: /Send Export Enquiry/i })
-      fireEvent.click(submitBtn)
-
-      let successCard: HTMLElement | null = null
-      await waitFor(() => {
-        successCard = screen.getByTestId('quote-success-card')
-        expect(successCard).toBeInTheDocument()
-      })
-
-      expect(within(successCard!).getByText(/CIP/)).toBeInTheDocument()
-      expect(within(successCard!).getByText(/Sohar Port/)).toBeInTheDocument()
-    })
-  })
-
-  describe('10. SEO & Brand Discoverability Optimization', () => {
-    it('renders single h1 containing brand name VNI Export & Import and location', () => {
-      render(<HomePage />)
-      const h1s = screen.getAllByRole('heading', { level: 1 })
-      expect(h1s).toHaveLength(1)
-      expect(h1s[0].textContent).toContain('VNI Export & Import')
-      expect(h1s[0].textContent).toContain('Surat, Gujarat')
-      expect(h1s[0].textContent).toContain('Indian fruits, vegetables, pulses & spices')
-    })
-
-    it('renders official brand logo emblem on the front hero section and header', () => {
-      render(<HomePage />)
-      const logos = screen.getAllByLabelText(/VNI logo mark/i)
-      expect(logos.length).toBeGreaterThanOrEqual(2) // At least header, hero front, footer
+      expect(cssContent).toMatch(/\.form-label\s+\.req\s*\{[^}]*color:\s*var\(--error\)/i)
     })
   })
 })
-

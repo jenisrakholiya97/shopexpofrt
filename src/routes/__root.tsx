@@ -108,12 +108,12 @@ export const Route = createRootRoute({
       },
       {
         title:
-          'VNI Export & Import – Indian Fruits, Vegetables, Pulses, Soyabean, Rice & Spices | vniexport.com',
+          'VNI Export & Import – Indian Rice, Pulses, Spices, Nuts, Fruits and Vegetables',
       },
       {
         name: 'description',
         content:
-          'VNI Export & Import (vniexport.com) is an APEDA & FSSAI certified merchant exporter based in Surat, Gujarat, India. Supplying premium pulses (chana, moong, kidney beans), non-GMO soyabean, 1121 & 1509 basmati rice, fresh fruits, vegetables, nuts, and authentic Indian spices with CIF, CIP, FOB, and FCA delivery worldwide.',
+          'VNI Export & Import supplies rice, pulses, soybeans, spices, nuts, fruits and vegetables from Surat, India to importers and wholesalers.',
       },
       {
         name: 'keywords',
@@ -165,12 +165,12 @@ export const Route = createRootRoute({
       {
         property: 'og:title',
         content:
-          'VNI Export & Import – Indian Fruits, Vegetables, Pulses, Soyabean, Rice & Spices',
+          'VNI Export & Import – Indian Rice, Pulses, Spices, Nuts, Fruits and Vegetables',
       },
       {
         property: 'og:description',
         content:
-          'Certified Indian merchant exporter based in Surat, Gujarat. Exporting pulses, non-GMO soyabean, basmati rice, vegetables, fruits, and spices globally with CIF, CIP, FOB, and FCA delivery.',
+          'VNI Export & Import supplies rice, pulses, soybeans, spices, nuts, fruits and vegetables from Surat, India to importers and wholesalers.',
       },
       {
         property: 'og:image',
@@ -234,7 +234,7 @@ export const Route = createRootRoute({
       },
       {
         name: 'theme-color',
-        content: '#12263f',
+        content: '#1f4d3a',
       },
     ],
     links: [
@@ -293,19 +293,6 @@ export const Route = createRootRoute({
       {
         rel: 'manifest',
         href: '/site.webmanifest',
-      },
-      {
-        rel: 'preconnect',
-        href: 'https://fonts.googleapis.com',
-      },
-      {
-        rel: 'preconnect',
-        href: 'https://fonts.gstatic.com',
-        crossOrigin: 'anonymous',
-      },
-      {
-        rel: 'stylesheet',
-        href: 'https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=Sora:wght@500;600;700;800&display=swap',
       },
       {
         rel: 'stylesheet',

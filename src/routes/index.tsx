@@ -1,95 +1,70 @@
 import { createFileRoute } from '@tanstack/react-router'
-import React, { useState, useRef } from 'react'
-import { Header } from '../components/Header'
-import { Hero } from '../components/Hero'
-import { Products } from '../components/Products'
-import { ProductModal } from '../components/ProductModal'
-import { WhyVNI } from '../components/WhyVNI'
-import { Process } from '../components/Process'
-import { About } from '../components/About'
-import { ContactQuote } from '../components/ContactQuote'
-import type { ContactQuoteHandle } from '../components/ContactQuote'
-import { FAQ } from '../components/FAQ'
+import { useEffect, useRef, useState } from 'react'
+import { ContactSection } from '../components/ContactSection'
+import type { ContactSectionHandle } from '../components/ContactSection'
 import { Footer } from '../components/Footer'
-import { FloatingActions } from '../components/FloatingActions'
-import { PRODUCTS_DATA } from '../data/products'
-import type { ProductItem } from '../types'
+import { Header } from '../components/Header'
+import { HomeSection } from '../components/HomeSection'
+import { ProductsSection } from '../components/ProductsSection'
+import type { PageId } from '../types'
+
+const VALID_PAGES: PageId[] = ['home', 'products', 'contact']
+
+function resolveHashPage(): PageId {
+  if (typeof window === 'undefined') return 'home'
+  const hash = window.location.hash.replace('#', '') as PageId
+  return VALID_PAGES.includes(hash) ? hash : 'home'
+}
 
 export const Route = createFileRoute('/')({
   component: HomePage,
 })
 
 export function HomePage() {
-  const [selectedProductForModal, setSelectedProductForModal] = useState<ProductItem | null>(null)
-  const contactFormRef = useRef<ContactQuoteHandle>(null)
+  const [activePage, setActivePage] = useState<PageId>('home')
+  const contactRef = useRef<ContactSectionHandle>(null)
 
-  const handleScrollToQuote = () => {
-    const contactSection = document.getElementById('contact')
-    if (contactSection) {
-      contactSection.scrollIntoView({ behavior: 'smooth' })
+  useEffect(() => {
+    const syncRoute = () => {
+      setActivePage(resolveHashPage())
+      window.scrollTo(0, 0)
+    }
+
+    syncRoute()
+    window.addEventListener('hashchange', syncRoute)
+    return () => window.removeEventListener('hashchange', syncRoute)
+  }, [])
+
+  const handleNavigate = (page: PageId) => {
+    setActivePage(page)
+    if (typeof window !== 'undefined') {
+      if (window.location.hash !== `#${page}`) {
+        window.location.hash = `#${page}`
+      }
+      window.scrollTo(0, 0)
     }
   }
 
-  const handleSelectProductForQuote = (product: ProductItem) => {
-    if (contactFormRef.current) {
-      contactFormRef.current.prefillProduct(product.name, product.category)
-    } else {
-      handleScrollToQuote()
-    }
-  }
-
-  const handleOpenSpecsModal = (product: ProductItem) => {
-    setSelectedProductForModal(product)
-  }
-
-  const handleCloseSpecsModal = () => {
-    setSelectedProductForModal(null)
+  const handleEnquireProduct = (productName: string, categoryName: string) => {
+    contactRef.current?.prefillProduct(productName, categoryName)
+    handleNavigate('contact')
   }
 
   return (
-    <div className="vni-page-wrapper">
-      {/* Top bar & Sticky Navigation Header */}
-      <Header onQuoteClick={handleScrollToQuote} />
+    <>
+      <Header activePage={activePage} onNavigate={handleNavigate} />
 
-      <main id="main-content">
-        {/* Hero Section & Key Metrics */}
-        <Hero onRequestQuote={handleScrollToQuote} />
-
-        {/* Six Categories Product Catalog */}
-        <Products
-          products={PRODUCTS_DATA}
-          onSelectProduct={handleSelectProductForQuote}
-          onOpenSpecs={handleOpenSpecsModal}
+      <main>
+        <HomeSection isActive={activePage === 'home'} onNavigate={handleNavigate} />
+        <ProductsSection
+          isActive={activePage === 'products'}
+          onNavigate={handleNavigate}
+          onEnquireProduct={handleEnquireProduct}
         />
-
-        {/* Why VNI - 4 Pillars & Port Routing */}
-        <WhyVNI />
-
-        {/* How We Export - 4 Steps */}
-        <Process />
-
-        {/* About VNI - Surat Global Agro Trade Hub */}
-        <About />
-
-        {/* Interactive Quote Request Form & Contact Info */}
-        <ContactQuote ref={contactFormRef} />
-
-        {/* International Trade FAQs */}
-        <FAQ />
+        <ContactSection ref={contactRef} isActive={activePage === 'contact'} />
       </main>
 
-      {/* Footer */}
       <Footer />
-
-      {/* Product Technical Specs Modal */}
-      <ProductModal
-        product={selectedProductForModal}
-        onClose={handleCloseSpecsModal}
-        onSelectForQuote={handleSelectProductForQuote}
-      />
-
-      {/* Floating WhatsApp and Scroll Top */}
-      <FloatingActions />
-    </div>
+    </>
   )
 }
