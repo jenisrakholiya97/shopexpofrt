@@ -344,6 +344,88 @@ describe('VNI Export & Import Complete Site Suite', () => {
       // Form label red star immediately next to label text
       expect(cssContent).toMatch(/\.form-label\s*\{[^}]*justify-content:\s*flex-start/i)
       expect(cssContent).toMatch(/\.form-label\s+\.req\s*\{[^}]*color:\s*var\(--error\)/i)
+      expect(cssContent).toMatch(/\.floating-whatsapp\s*\{[^}]*position:\s*fixed/i)
+    })
+  })
+
+  describe('7. Floating WhatsApp Icon, Contact WhatsApp & End-to-End Functionality', () => {
+    it('renders proper non-blank WhatsApp SVG icon on floating button and Contact page', () => {
+      render(<HomePage />)
+      const waLink = screen.getByRole('link', { name: /Direct WhatsApp Chat with Export Desk/i })
+      expect(waLink).toBeInTheDocument()
+      expect(waLink).toHaveClass('floating-whatsapp')
+      expect(waLink).toHaveAttribute(
+        'href',
+        'https://wa.me/919510736285?text=Hello%20VNI%20Export%2C%20I%20would%20like%20to%20inquire%20about%20agricultural%20products.'
+      )
+      expect(waLink).toHaveAttribute('target', '_blank')
+      expect(waLink).toHaveAttribute('rel', 'noopener noreferrer')
+
+      // Verify crisp inline SVG icon with explicit dimensions & white fill (never blank)
+      const floatSvg = waLink.querySelector('svg[data-testid="whatsapp-icon"]')
+      expect(floatSvg).toBeInTheDocument()
+      expect(floatSvg).toHaveAttribute('width', '28')
+      expect(floatSvg).toHaveAttribute('height', '28')
+      const floatPath = floatSvg?.querySelector('path')
+      expect(floatPath).toBeInTheDocument()
+      expect(floatPath?.getAttribute('d')?.length).toBeGreaterThan(50)
+      expect(floatPath).toHaveAttribute('fill', '#ffffff')
+
+      // Contact section WhatsApp row also renders proper green WhatsApp SVG icon
+      const contactPage = document.getElementById('contact')!
+      const contactSvg = contactPage.querySelector('svg[data-testid="whatsapp-icon"]')
+      expect(contactSvg).toBeInTheDocument()
+      expect(contactSvg?.querySelector('path')).toHaveAttribute('fill', '#25d366')
+      const contactWaLink = within(contactPage).getByRole('link', { name: '+91 95107 36285' })
+      expect(contactWaLink).toHaveAttribute('href', 'https://wa.me/919510736285')
+    })
+
+    it('keeps floating WhatsApp action accessible across Home, Products, and Contact navigation and CTA buttons', () => {
+      render(<HomePage />)
+      const homePage = document.getElementById('home')!
+
+      // Home "See products" CTA navigates to Products
+      fireEvent.click(within(homePage).getByRole('link', { name: 'See products' }))
+      expect(window.location.hash).toBe('#products')
+      expect(document.getElementById('products')).toHaveClass('page', 'on')
+      expect(screen.getByRole('link', { name: /Direct WhatsApp Chat with Export Desk/i })).toBeInTheDocument()
+
+      // Products "Ask for a sample" CTA navigates to Contact
+      const productsPage = document.getElementById('products')!
+      fireEvent.click(within(productsPage).getByRole('link', { name: 'Ask for a sample' }))
+      expect(window.location.hash).toBe('#contact')
+      expect(document.getElementById('contact')).toHaveClass('page', 'on')
+      expect(screen.getByRole('link', { name: /Direct WhatsApp Chat with Export Desk/i })).toBeInTheDocument()
+
+      // Return to Home via logo and test "Request a quotation" CTA
+      fireEvent.click(document.querySelector('a.logo')!)
+      expect(document.getElementById('home')).toHaveClass('page', 'on')
+      fireEvent.click(within(homePage).getAllByRole('link', { name: 'Request a quotation' })[0])
+      expect(window.location.hash).toBe('#contact')
+      expect(document.getElementById('contact')).toHaveClass('page', 'on')
+    })
+
+    it('toggles FAQ details items and shows back-to-top button when scrolled past 300px', () => {
+      render(<HomePage />)
+      const productsPage = document.getElementById('products')!
+      const firstFaq = productsPage.querySelector('details')!
+      expect(firstFaq.open).toBe(false)
+      firstFaq.open = true
+      expect(firstFaq.open).toBe(true)
+
+      expect(screen.queryByRole('button', { name: /Scroll back to top/i })).not.toBeInTheDocument()
+
+      Object.defineProperty(window, 'scrollY', { value: 450, writable: true, configurable: true })
+      fireEvent.scroll(window)
+
+      const topBtn = screen.getByRole('button', { name: /Scroll back to top/i })
+      expect(topBtn).toBeInTheDocument()
+      fireEvent.click(topBtn)
+      expect(window.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'smooth' })
+
+      Object.defineProperty(window, 'scrollY', { value: 100, writable: true, configurable: true })
+      fireEvent.scroll(window)
+      expect(screen.queryByRole('button', { name: /Scroll back to top/i })).not.toBeInTheDocument()
     })
   })
 })

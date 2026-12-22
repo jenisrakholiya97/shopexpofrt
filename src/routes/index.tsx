@@ -2,6 +2,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { useEffect, useRef, useState } from 'react'
 import { ContactSection } from '../components/ContactSection'
 import type { ContactSectionHandle } from '../components/ContactSection'
+import { FloatingActions } from '../components/FloatingActions'
 import { Footer } from '../components/Footer'
 import { Header } from '../components/Header'
 import { HomeSection } from '../components/HomeSection'
@@ -65,6 +66,9 @@ export function HomePage() {
       </main>
 
       <Footer />
+
+      {/* Floating WhatsApp and Scroll Top */}
+      <FloatingActions />
     </>
   )
 }

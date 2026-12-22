@@ -1,7 +1,6 @@
 import React, { forwardRef, useImperativeHandle, useState } from 'react'
 import {
   MapPin,
-  Phone,
   Mail,
   Send,
   CheckCircle2,
@@ -10,6 +9,7 @@ import {
   RotateCcw,
 } from 'lucide-react'
 import { COMPANY_INFO } from '../data/company'
+import { WhatsAppIcon } from './WhatsAppIcon'
 import type { FormErrors, QuoteFormData, SubmittedInquiry } from '../types'
 
 export interface ContactSectionHandle {
@@ -184,7 +184,9 @@ export const ContactSection = forwardRef<ContactSectionHandle, ContactSectionPro
                   </p>
 
                   <p className="contact-info-row">
-                    <Phone size={18} color="#25d366" style={{ flexShrink: 0 }} />
+                    <span style={{ marginTop: '3px', flexShrink: 0 }}>
+                      <WhatsAppIcon size={18} color="#25d366" />
+                    </span>
                     <span>
                       <strong>Phone / WhatsApp:</strong>{' '}
                       <a
